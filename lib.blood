@@ -1,0 +1,58 @@
+namespace onmysacredhonor
+@derive(Copy, Eq, Show)
+pub enum Error { Invalid, Conflict, Missing, Crypto, Limit }
+pub struct Record { pub id: str, pub nonce: Vec<u8>, pub ciphertext: Vec<u8> }
+pub struct Vault { records: Vec<Record> }
+pub fn create() -> Vault { Vault { records: Vec.with_capacity(8) } }
+// Pre-alpha experimental envelope only. Caller manages key and random nonce.
+// Never reuse a nonce across vaults/restarts with the same key.
+pub fn seal(mut v: Vault, id: str, key: [u8], nonce: [u8], plaintext: [u8]) -> () fails { Error } {
+    if id.is_empty() || id.len() > 80 || key.len() != 32 || nonce.len() != 12 || plaintext.len() == 0 || plaintext.len() > 4096 { fail .Invalid }
+    for r in v.records { if r.id == id || r.nonce == nonce { fail .Conflict } }
+    if v.records.len() >= 1024 { fail .Limit }
+    let aad: [u8] = id
+    let out = std.bytes.Bytes.new()
+    std.crypto.aes_gcm_seal(key, nonce, aad, plaintext, mut out) ?? fail .Crypto
+    v.records.push(Record { id: id.clone(), nonce: nonce.to_vec(), ciphertext: std.bytes.Bytes.into_vec(move out) })
+}
+pub fn export_record(v: Vault, id: str) -> Record fails { Error } {
+    for r in v.records { if r.id == id { return r.clone() } }
+    fail .Missing
+}
+pub fn open_record(r: Record, key: [u8]) -> Vec<u8> fails { Error } {
+    if r.id.is_empty() || r.id.len() > 80 || key.len() != 32 || r.nonce.len() != 12 || r.ciphertext.len() < 17 || r.ciphertext.len() > 4112 { fail .Invalid }
+    let aad: [u8] = r.id
+    let out = std.bytes.Bytes.new()
+    std.crypto.aes_gcm_open(key, r.nonce, aad, r.ciphertext, mut out) ?? fail .Crypto
+    std.bytes.Bytes.into_vec(move out)
+}
+test "synthetic secret round trip via upstream AES-GCM" {
+    let v = create()
+    let key = Vec.filled(32, 7u8)
+    let nonce = Vec.filled(12, 9u8)
+    seal(mut v, "sample", key, nonce, b"fixture-only")?
+    let r = export_record(v, "sample")?
+    assert r.ciphertext != b"fixture-only"
+    assert open_record(r, key)? == b"fixture-only"
+}
+test "wrong key, modified ciphertext and record substitution rejected" {
+    let v = create()
+    let key = Vec.filled(32, 7u8)
+    seal(mut v, "sample", key, Vec.filled(12, 9u8), b"fixture-only")?
+    let r = export_record(v, "sample")?
+    assert (try open_record(r, Vec.filled(32, 8u8))).is_err()
+    r.id = "other"
+    assert (try open_record(r, key)).is_err()
+    r.id = "sample"
+    r.ciphertext[0] = r.ciphertext[0] ^ 1u8
+    assert (try open_record(r, key)).is_err()
+}
+test "reject repeated record id or nonce and invalid key" {
+    let v = create()
+    let key = Vec.filled(32, 7u8)
+    let nonce = Vec.filled(12, 9u8)
+    seal(mut v, "sample", key, nonce, b"fixture-only")?
+    assert (try seal(mut v, "other", key, nonce, b"other")).is_err()
+    assert (try seal(mut v, "sample", key, Vec.filled(12, 8u8), b"other")).is_err()
+    assert (try seal(mut v, "bad", [1u8], nonce, b"other")).is_err()
+}
