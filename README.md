@@ -19,6 +19,14 @@ python -m crown synthetic.csv disposable.kdbx
 
 LastPass's [official CSV export documentation](https://support.lastpass.com/help/how-do-i-nbsp-export-stored-data-from-lastpass-using-a-generic-csv-file) explains that attachments, TOTP data and custom item types/fields cannot be carried in this export. These require an explicit, separate migration path; no claim of complete account migration is made. A CSV is **plaintext**: never upload it to an agent, GitHub, a server, or this project. Keep the original LastPass account intact until independent recovery and field reconciliation succeed. Keep trial files in a private local folder, not a synchronized or shared directory. No automatic deletion is attempted.
 
+## Local desktop preview
+
+Run `python -m crown.desktop` from the environment described above. The desktop supports creating/opening local KDBX vaults, selecting an exported synthetic LastPass CSV, searching entries by title/username/URL/group, adding and editing logins or notes, version history for edits, deleting entries from the working copy, generating strong random passwords, and explicit and five-minute idle locking.
+
+Select **Apply entry** before **Save new version**. Each save creates a separate encrypted KDBX file, reopens it and verifies its full XML contents and binary attachments without writing plaintext anywhere. It will never replace an old vault. Keep an earlier encrypted version as a recovery copy; open it separately to recover. A failed save leaves the existing file unchanged. This preview only supports explicit new-version saves, not automatic sync or a concurrent shared database. Locking discards unsaved work and clears the interface, but Python/Tk do not guarantee erasure from process memory. There is no network, browser integration, automatic clipboard action or agent access.
+
+The desktop is a Python/Tk host preview, not yet a native Blood GUI. Do not enter real credentials. Native Windows/macOS GUI acceptance, independently verified KDBX interoperability, approved dependencies, secure memory and other security release gates remain required.
+
 ## Security release gates
 
 - Standard KDBX interoperability independently verified with a separate implementation and exact-build Windows/macOS/Linux acceptance; dependency provenance, reproducible packaging, signed releases and authenticated updates.
