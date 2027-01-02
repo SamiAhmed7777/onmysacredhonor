@@ -1,4 +1,33 @@
-# OnMySacredHonor
+# Crown 👑
+
+A local-first password manager for the Blood ecosystem (formerly OnMySacredHonor). **Development preview: synthetic data only.** Existing native Blood code is an experimental envelope, not the production encryption engine.
+
+## LastPass migration preview
+
+The offline Python host uses the established KeePass KDBX 4 format via PyKeePass 4.2.0; encryption and memory-hard key derivation are provided by that library. Newly created vaults must use AES-256 and Argon2 (at least 64 MiB and three iterations). The current tested template uses Argon2d at 64 MiB and 14 iterations. A new, strong master passphrase is entered privately through a terminal prompt, never in command arguments. The dependency must refresh all four encryption parameters on each save; regression tests compare two independent vaults. Independent KeePass interoperability testing remains required.
+
+The importer preserves URL, username, password, multiline notes, entry name, group and favorite value, including duplicate entries. It rejects unknown columns, encoding/structure errors and unsupported field contents rather than silently dropping data. It creates a new encrypted file, reopens it and compares every record to the source before publishing it without overwriting an existing destination. No account credentials, browser session data, network connection, telemetry, plaintext export or source modification are involved.
+
+To verify with **disposable synthetic** data:
+```sh
+python -m venv .venv
+# Activate the virtual environment using your OS's normal procedure.
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python -m crown synthetic.csv disposable.kdbx
+```
+
+LastPass's [official CSV export documentation](https://support.lastpass.com/help/how-do-i-nbsp-export-stored-data-from-lastpass-using-a-generic-csv-file) explains that attachments, TOTP data and custom item types/fields cannot be carried in this export. These require an explicit, separate migration path; no claim of complete account migration is made. A CSV is **plaintext**: never upload it to an agent, GitHub, a server, or this project. Keep the original LastPass account intact until independent recovery and field reconciliation succeed. Keep trial files in a private local folder, not a synchronized or shared directory. No automatic deletion is attempted.
+
+## Security release gates
+
+- Standard KDBX interoperability independently verified with a separate implementation and exact-build Windows/macOS/Linux acceptance; dependency provenance, reproducible packaging, signed releases and authenticated updates.
+- Threat model, independent security review, secure credential memory and lifecycle, OS-specific file permissions, safe concurrent writes, crash recovery and backup recovery. Python cannot guarantee secret-memory erasure; this host is a migration prototype only.
+- Native Blood desktop vault must support unlock/lock and idle lock, login/secure notes/card/identity entries, folders, favorites, search, editing, history, password generator, deliberate clipboard/autofill, domain-bound browser integration and explicit recovery.
+- Optional end-to-end encrypted sync and Heritage backup/restore must store only authenticated encrypted vault bytes. Never place decrypted records, passphrases, recovery secrets or plaintext CSV in shared Heritage checkpoints. Verify recovery without changing the active vault.
+- No background password extraction, agent access to secrets, automatic upload, or password recovery by bypassing encryption. No claim of commercial-grade assurance until these gates are met.
+
+## Original native Blood experiment
 
 Experimental encrypted record envelope in native Blood.
 
